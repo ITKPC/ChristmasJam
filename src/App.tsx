@@ -537,7 +537,7 @@ export default function App() {
           {!partyLoading && !loadError && coming > 0 && <p className="event-attendance">{coming} frosty friends and counting!</p>}
         </div>
         <div className="event-mascot">
-          <img src="/Jammy.png" alt="Jammy, our Frosty Jam karaoke mascot, holding a microphone" />
+          <img src="/Frosty%20Character.png" alt="Jammy, our Frosty Jam mascot" />
         </div>
       </section>
 

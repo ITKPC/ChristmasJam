@@ -33,7 +33,7 @@ export function EventCountdown() {
 export function SafeRideMessage({ compact = false }: { compact?: boolean }) {
   return <section className={compact ? 'event-safe-ride event-safe-ride-compact' : 'event-safe-ride'} aria-label="Jammy's safe ride home message">
     <div className="safe-ride-art">
-      <img src="/Jammy.png" alt="Jammy, our frosty karaoke mascot" loading="lazy" />
+      <img src="/Frosty%20Character.png" alt="Jammy, our frosty karaoke mascot" loading="lazy" />
     </div>
     <div className="safe-ride-copy">
       <p className="kicker">A special message from Jammy</p>
