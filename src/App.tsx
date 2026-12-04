@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react'
+import { EventCountdown, SafeRideMessage } from './EventHub'
 import { supabase } from './supabase'
 
 type Rsvp = 'coming' | 'maybe' | 'declined'
@@ -61,7 +62,9 @@ function isFoodGroup(value: string): value is (typeof FOOD_GROUPS)[number] {
 }
 
 export default function App() {
-  const [unlocked, setUnlocked] = useState(() => localStorage.getItem('frosted-jam-unlocked') === 'yes')
+  const [unlocked, setUnlocked] = useState(() => {
+    try { return localStorage.getItem('frosted-jam-unlocked') === 'yes' } catch { return false }
+  })
   const [page, setPage] = useState<Page>('jam')
   const [code, setCode] = useState('')
   const [gateError, setGateError] = useState('')
@@ -162,7 +165,7 @@ export default function App() {
       setGateError('That code is still frozen. Try again.')
       return
     }
-    localStorage.setItem('frosted-jam-unlocked', 'yes')
+    try { localStorage.setItem('frosted-jam-unlocked', 'yes') } catch { /* Private browsing may restrict storage. */ }
     setGateError('')
     setUnlocked(true)
   }
@@ -523,40 +526,58 @@ export default function App() {
       {navItems.map(item => <button key={item.id} className={page === item.id ? 'active' : ''} onClick={() => go(item.id)}>{item.label}</button>)}
     </nav>
 
-    {page === 'jam' && <section className="jam-page">
-      <section className="jam-hero">
-        <div className="hero-copy">
-          <p className="jam-kicker">A Frosted Jam</p>
-          <h2><span>Baby, It's</span><span>Cold Inside</span></h2>
-          <p className="hero-script">A Frosted Jam</p>
-          <p className="jam-lead">Last year's karaoke was so much fun we're doing it again — music, laughter, a little friendly chaos and plenty of frosty fun.</p>
-          <div className="jam-actions"><button className="secondary big" onClick={() => go('coming')}>See Who's Coming</button><button className="secondary big" onClick={() => go('feast')}>Who's Bringing What</button><button className="primary big" onClick={() => go('rsvp')}>RSVP</button><button className="secondary big" onClick={() => go('edit')}>Edit My RSVP</button></div>
-          <div className="jam-date"><b>Saturday, December 12, 2026</b><span>6:00 PM · Nancy & Rick's</span></div>
+    {page === 'jam' && <section className="event-hub">
+      <section className="event-hero">
+        <div className="event-hero-copy">
+          <p className="kicker">The 2nd Annual Frosty Jam</p>
+          <h2>Baby, it's almost time!</h2>
+          <p className="event-date">Saturday, December 12 · 6:00 PM · Nancy & Rick's</p>
+          <EventCountdown />
+          <p className="event-intro">Karaoke, music, frosty friends, fabulous food and a few surprises along the way. Get ready to Frost Yourself!</p>
+          {!partyLoading && !loadError && coming > 0 && <p className="event-attendance">{coming} frosty friends and counting!</p>}
         </div>
-        <div className="jammy-wrap" aria-label="Jammy, the Frosted Jam mascot">
-          <img className="jammy-art" src="/Jammy.png" alt="Jammy holding a karaoke microphone" />
-          <p className="jammy-note">See you at The Jam!<span>— Jammy</span></p>
+        <div className="event-mascot">
+          <img src="/Frosty%20Character.png" alt="Jammy, our Frosty Jam mascot" />
         </div>
       </section>
 
-      <section className="jam-highlights">
-        <article>
-          <p className="kicker">Karaoke</p>
-          <h3>Sing a Little.<br />Sing a Lot.<br />Don't Sing at All.</h3>
-          <p>Karaoke is for everyone — whether you're in the spotlight or happily enjoying the show.</p>
-        </article>
-        <div className="highlight-divider" aria-hidden="true">❄</div>
-        <article>
-          <p className="kicker">Games + Prizes</p>
-          <h3>A Few Games.<br />A Few Prizes.<br />Plenty of Laughs.</h3>
-          <p>Jump in, cheer on, or sit one out. The games are there to add a little fun, not take over the night.</p>
-        </article>
+      <section className="event-feast" aria-labelledby="event-feast-title">
+        <div>
+          <p className="kicker">The Frosted Feast</p>
+          <h3 id="event-feast-title">Is your food prize-worthy?</h3>
+          <p>Take a peek at what everyone is bringing. Give your dish a clever Frosty name or a frosted presentation — or both! There's a People's Choice prize up for grabs.</p>
+        </div>
+        <div className="event-feast-actions">
+          <button type="button" className="primary big" onClick={() => go('feast')}>Explore the Frosted Feast</button>
+          <button type="button" className="secondary big" onClick={() => go('edit')}>Update My Frosty Name</button>
+          <button type="button" className="secondary" onClick={() => go('coming')}>See Who's Coming</button>
+        </div>
       </section>
 
-      <section className="frost-callout">
-        <div><p className="kicker">The Frosted Twist</p><h3>Bring something delicious. Frost it your way.</h3></div>
-        <p>Give your food a frosty name, add an icy presentation, wear a little sparkle — or do none of it. Creativity is encouraged. Pressure is not.</p>
-        <button className="secondary" onClick={() => go('ideas')}>See Frosty Ideas</button>
+      <section className="event-entertainment" aria-labelledby="event-entertainment-title">
+        <p className="kicker">What's in store?</p>
+        <h3 id="event-entertainment-title">A little music. A little mischief. A lot of fun.</h3>
+        <div className="event-feature-grid">
+          <article><span className="event-symbol" aria-hidden="true">♫</span><h4>Karaoke &amp; Music</h4><p>Sing a little. Sing a lot. Don't sing at all. It's all about having fun.</p></article>
+          <article><span className="event-symbol" aria-hidden="true">✦</span><h4>Frosty Games &amp; Prizes</h4><p>A few hilarious challenges, a little friendly competition and prizes along the way. Just enough organized fun to keep the laughter going.</p></article>
+          <article><span className="event-symbol" aria-hidden="true">❄</span><h4>The 12 Days of Gourmet</h4><p>Twelve gourmet surprises are waiting to find their new homes. A little luck, a little trading, a little mystery!</p></article>
+        </div>
+      </section>
+
+      <section className="event-awards" aria-labelledby="event-awards-title">
+        <p className="kicker">People's Choice Awards</p>
+        <h3 id="event-awards-title">Two chances at Frosty Jam glory</h3>
+        <div className="event-award-grid">
+          <article><h4>Best Frosted Food</h4><p>Get creative with your food, its name or its presentation. Your fellow Frosty friends will choose the winner.</p><button type="button" className="secondary" onClick={() => go('edit')}>Frost Up My Food</button></article>
+          <article><h4>Best Frosted Person</h4><p>A little sparkle or full-blown frosty fabulousness — you decide. Dressing up is entirely optional.</p><button type="button" className="secondary" onClick={() => go('ideas')}>Explore Frosty Ideas</button></article>
+        </div>
+      </section>
+
+      <SafeRideMessage />
+      <section className="event-rsvp-reminder">
+        <p>Still need to let us know if you're coming?</p>
+        <button type="button" className="secondary" onClick={() => go('rsvp')}>RSVP</button>
+        <button type="button" className="secondary" onClick={() => go('edit')}>Edit an RSVP</button>
       </section>
     </section>}
 
@@ -578,6 +599,7 @@ export default function App() {
         <div className="page-heading"><p className="kicker">RSVP</p><h2>Tell Us If You're Coming</h2><p>Let us know who's coming and, if you know already, what you're bringing.</p></div>
         {rsvpFields}
       </>}
+      {savedSummary && <SafeRideMessage compact />}
     </section>}
 
     {page === 'edit' && <section className="content-page narrow">
@@ -611,6 +633,7 @@ export default function App() {
           </label>
         </section>}
       </>}
+      {savedSummary && <SafeRideMessage compact />}
     </section>}
 
     {page === 'coming' && <section className="content-page">
