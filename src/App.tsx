@@ -639,12 +639,24 @@ export default function App() {
     {page === 'coming' && <section className="content-page">
       <div className="page-heading"><p className="kicker">The Guest List</p><h2>Who's Coming</h2><p>{coming} confirmed{maybe ? ` · ${maybe} maybe` : ''}</p></div>
       {loadError && <p className="error" role="alert">{loadError}</p>}
-      {partyLoading ? <p className="loading">Loading the party…</p> : <div className="people-list">
+      {partyLoading ? <p className="loading">Loading the party…</p> : <>
+        <div className="people-list">
         {guests.filter(g => g.rsvp_status !== 'declined').map(g => <article key={g.id} className={g.is_host ? 'person host-person' : 'person'}>
           <div className="avatar-mark">{g.is_host ? '❄' : g.guest_name.charAt(0).toUpperCase()}</div>
           <div><h3>{g.guest_name}{g.plus_one_name ? ` & ${g.plus_one_name}` : ''}</h3><p>{g.is_host ? 'Hosts' : g.rsvp_status === 'coming' ? 'Coming' : 'Maybe'}</p></div>
         </article>)}
-      </div>}
+        </div>
+        {!loadError && guests.some(g => g.rsvp_status === 'declined') && <section className="guest-declined-section" aria-labelledby="guest-declined-title">
+          <h3 id="guest-declined-title">We'll Miss You!</h3>
+          <p>These Frosty friends can't make it this time.</p>
+          <div className="people-list">
+            {guests.filter(g => g.rsvp_status === 'declined').map(g => <article key={g.id} className="person guest-declined-person">
+              <div className="avatar-mark" aria-hidden="true">{g.guest_name.charAt(0).toUpperCase()}</div>
+              <div><h3>{g.guest_name}{g.plus_one_name ? ` & ${g.plus_one_name}` : ''}</h3><p>Can't make it this time</p></div>
+            </article>)}
+          </div>
+        </section>}
+      </>}
     </section>}
 
     {page === 'feast' && <section className="content-page">

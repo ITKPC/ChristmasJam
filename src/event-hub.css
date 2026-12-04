@@ -66,3 +66,9 @@
   body{padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
   .nav{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+
+/* Separate declined RSVPs from attending guests without changing any records. */
+.guest-declined-section{margin-top:36px;padding-top:26px;border-top:1px solid rgba(174,226,255,.22)}
+.guest-declined-section>h3{font-family:'Playfair Display',serif;font-size:clamp(1.5rem,3vw,2rem);margin:0 0 8px;color:#cce9f9}
+.guest-declined-section>p{color:#a9c8dd;margin:0 0 18px}
+.guest-declined-person{background:rgba(5,25,53,.32);border-color:rgba(150,211,244,.12)}
