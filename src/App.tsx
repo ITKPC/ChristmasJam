@@ -91,7 +91,7 @@ export default function App() {
   const coming = useMemo(() => guests.filter(g => g.rsvp_status === 'coming').reduce((sum, g) => sum + g.party_size, 0), [guests])
   const maybe = useMemo(() => guests.filter(g => g.rsvp_status === 'maybe').reduce((sum, g) => sum + g.party_size, 0), [guests])
   const guestById = useMemo(() => new Map(guests.map(g => [g.id, g])), [guests])
-  const editableGuests = useMemo(() => [...guests].sort((a, b) => a.guest_name.localeCompare(b.guest_name)), [guests])
+  const editableGuests = useMemo(() => guests.filter(g => g.rsvp_status !== 'declined').sort((a, b) => a.guest_name.localeCompare(b.guest_name)), [guests])
   const editingGuest = useMemo(() => guests.find(g => g.id === editingGuestId) || null, [guests, editingGuestId])
   const editingIsHost = Boolean(editingGuest?.is_host)
 
@@ -192,6 +192,11 @@ export default function App() {
     if (!guest) {
       clearRsvpForm()
       setSaveError('We could not find that RSVP. Please refresh and try again.')
+      return
+    }
+    if (guest.rsvp_status === 'declined') {
+      clearRsvpForm()
+      setSaveError("That RSVP is locked—Frosty has frozen the guest list.")
       return
     }
 
@@ -622,7 +627,7 @@ export default function App() {
         {rsvpFields}
         {hostContributionEditor}
       </> : <>
-        <div className="page-heading"><p className="kicker">Edit My RSVP</p><h2>Who Are You?</h2><p>Pick your name and we'll show you exactly what you entered.</p></div>
+        <div className="page-heading"><p className="kicker">Edit My RSVP</p><h2>Who Are You?</h2><p>Choose your name to update your RSVP. If you marked Can't Make It, your RSVP is locked.</p></div>
         {loadError && <p className="error" role="alert">{loadError}</p>}
         {partyLoading ? <p className="loading">Loading the guest list…</p> : <section className="edit-picker">
           <label>Your name
