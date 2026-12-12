@@ -40,7 +40,6 @@ type SavedSummary = {
 }
 
 const PARTY_CODE = 'Frosty26'
-const RSVP_CLOSED = true
 const FOOD_GROUPS = ['Appetizer', 'Main', 'Side', 'Dessert', 'Other'] as const
 const FOOD_LABELS: Record<(typeof FOOD_GROUPS)[number], string> = {
   Appetizer: 'Appetizers',
@@ -51,7 +50,7 @@ const FOOD_LABELS: Record<(typeof FOOD_GROUPS)[number], string> = {
 }
 const navItems: { id: Page; label: string }[] = [
   { id: 'jam', label: 'The Jam' },
-  { id: 'rsvp', label: 'Full House' },
+  { id: 'rsvp', label: 'RSVP' },
   { id: 'edit', label: 'Edit My RSVP' },
   { id: 'coming', label: "Who's Coming" },
   { id: 'feast', label: 'The Frosted Feast' },
@@ -92,7 +91,7 @@ export default function App() {
   const coming = useMemo(() => guests.filter(g => g.rsvp_status === 'coming').reduce((sum, g) => sum + g.party_size, 0), [guests])
   const maybe = useMemo(() => guests.filter(g => g.rsvp_status === 'maybe').reduce((sum, g) => sum + g.party_size, 0), [guests])
   const guestById = useMemo(() => new Map(guests.map(g => [g.id, g])), [guests])
-  const editableGuests = useMemo(() => guests.filter(g => g.rsvp_status !== 'declined').sort((a, b) => a.guest_name.localeCompare(b.guest_name)), [guests])
+  const editableGuests = useMemo(() => [...guests].sort((a, b) => a.guest_name.localeCompare(b.guest_name)), [guests])
   const editingGuest = useMemo(() => guests.find(g => g.id === editingGuestId) || null, [guests, editingGuestId])
   const editingIsHost = Boolean(editingGuest?.is_host)
 
@@ -193,11 +192,6 @@ export default function App() {
     if (!guest) {
       clearRsvpForm()
       setSaveError('We could not find that RSVP. Please refresh and try again.')
-      return
-    }
-    if (guest.rsvp_status === 'declined') {
-      clearRsvpForm()
-      setSaveError("That RSVP is locked—Frosty has frozen the guest list.")
       return
     }
 
@@ -333,9 +327,6 @@ export default function App() {
     if (!cleanName) return 'Please add your name.'
     if (cleanName.length > 80) return 'Please keep your name to 80 characters or fewer.'
     if (cleanPlusOne.length > 80) return 'Please keep your guest name to 80 characters or fewer.'
-    if (RSVP_CLOSED && !editingGuestId) return "We're a full house—new RSVPs are closed."
-    const originalPlusOne = editingGuest?.plus_one_name?.trim() || ''
-    if (RSVP_CLOSED && cleanPlusOne && cleanPlusOne.toLowerCase() !== originalPlusOne.toLowerCase()) return "We're a full house—no new guest names can be added."
 
     if (rsvp !== 'declined' && !editingIsHost) {
       if (category && !isFoodGroup(category)) return 'Please choose a valid food category.'
@@ -431,7 +422,7 @@ export default function App() {
   }
 
   const rsvpFields = <form onSubmit={reviewRsvp} className="rsvp-form">
-    <div className="two"><label>Your name<input value={name} onChange={e => setName(e.target.value)} required maxLength={80} autoComplete="name" /></label><label>Coming with someone?<input value={plusOne} onChange={e => setPlusOne(e.target.value)} placeholder={RSVP_CLOSED && !editingGuest?.plus_one_name ? 'Guest list is full' : 'Optional'} disabled={RSVP_CLOSED && !editingGuest?.plus_one_name} maxLength={80} />{RSVP_CLOSED && !editingGuest?.plus_one_name && <small>No new guest names while we’re full.</small>}</label></div>
+    <div className="two"><label>Your name<input value={name} onChange={e => setName(e.target.value)} required maxLength={80} autoComplete="name" /></label><label>Coming with someone?<input value={plusOne} onChange={e => setPlusOne(e.target.value)} placeholder="Optional" maxLength={80} /></label></div>
     <fieldset><legend>Are you coming?</legend><div className="choices"><button type="button" className={rsvp === 'coming' ? 'active' : ''} onClick={() => setRsvp('coming')}>Absolutely</button><button type="button" className={rsvp === 'maybe' ? 'active' : ''} onClick={() => setRsvp('maybe')}>Maybe</button><button type="button" className={rsvp === 'declined' ? 'active' : ''} onClick={() => setRsvp('declined')}>Can't Make It</button></div></fieldset>
     {rsvp !== 'declined' && !editingIsHost && <div className="food-fields">
       <div className="two"><label>What kind of contribution?<select value={category} onChange={e => setCategory(e.target.value)}><option value="">Choose if you know</option>{FOOD_GROUPS.map(group => <option key={group}>{group}</option>)}</select></label><label>What are you actually bringing?<input value={bringing} onChange={e => setBringing(e.target.value)} placeholder="e.g. Spinach Dip" maxLength={200} /></label></div>
@@ -528,7 +519,7 @@ export default function App() {
         <span>A Frosted Jam</span>
         <small>December 12, 2026 · 6:00 PM</small>
       </button>
-      <div className="attendance"><b>The Guest List Is Frozen!</b></div>
+      <div className="attendance"><b>{coming}</b> coming{maybe ? ` · ${maybe} maybe` : ''}</div>
     </header>
 
     <nav className="nav" aria-label="Party pages">
@@ -543,7 +534,7 @@ export default function App() {
           <p className="event-date">Saturday, December 12 · 6:00 PM · Nancy & Rick's</p>
           <EventCountdown />
           <p className="event-intro">Karaoke, music, frosty friends, fabulous food and a few surprises along the way. Get ready to Frost Yourself!</p>
-          {!partyLoading && !loadError && <p className="event-attendance">Frosty packed the place—our guest list is full!</p>}
+          {!partyLoading && !loadError && coming > 0 && <p className="event-attendance">{coming} frosty friends and counting!</p>}
         </div>
         <div className="event-mascot">
           <img src="/Frosty%20Character.png" alt="Jammy, our Frosty Jam mascot" />
@@ -584,9 +575,9 @@ export default function App() {
 
       <SafeRideMessage />
       <section className="event-rsvp-reminder">
-        <p>We're a full house! New RSVPs are closed. Already on the list? You can still update your RSVP.</p>
-        <button type="button" className="secondary" onClick={() => go('rsvp')}>Full House</button>
-        <button type="button" className="secondary" onClick={() => go('edit')}>Edit My RSVP</button>
+        <p>Still need to let us know if you're coming?</p>
+        <button type="button" className="secondary" onClick={() => go('rsvp')}>RSVP</button>
+        <button type="button" className="secondary" onClick={() => go('edit')}>Edit an RSVP</button>
       </section>
     </section>}
 
@@ -603,12 +594,6 @@ export default function App() {
           </>}
           {!savedSummary.itemName && savedSummary.rsvpStatus !== 'declined' && <p className="review-note">No food choice yet - that's completely fine.</p>}
           <div className="review-actions"><button className="primary" type="button" onClick={() => go('edit')}>Edit My RSVP</button><button className="secondary" type="button" onClick={() => go('coming')}>See Who's Coming</button></div>
-        </section>
-      </> : RSVP_CLOSED ? <>
-        <div className="page-heading"><p className="kicker">FULL HOUSE</p><h2>Frosty packed the place!</h2><p>Our guest list is closed. If your name is already on it, you can still update your RSVP.</p></div>
-        <section className="rsvp-success">
-          <p className="review-note">No new names or plus-ones—we've hit maximum merriment.</p>
-          <div className="review-actions"><button className="primary" type="button" onClick={() => go('edit')}>Edit My RSVP</button></div>
         </section>
       </> : reviewing ? reviewPanel : <>
         <div className="page-heading"><p className="kicker">RSVP</p><h2>Tell Us If You're Coming</h2><p>Let us know who's coming and, if you know already, what you're bringing.</p></div>
@@ -637,7 +622,7 @@ export default function App() {
         {rsvpFields}
         {hostContributionEditor}
       </> : <>
-        <div className="page-heading"><p className="kicker">Edit My RSVP</p><h2>Who Are You?</h2><p>Choose your name to update your RSVP. If you marked Can't Make It, your RSVP is locked.</p></div>
+        <div className="page-heading"><p className="kicker">Edit My RSVP</p><h2>Who Are You?</h2><p>Pick your name and we'll show you exactly what you entered.</p></div>
         {loadError && <p className="error" role="alert">{loadError}</p>}
         {partyLoading ? <p className="loading">Loading the guest list…</p> : <section className="edit-picker">
           <label>Your name
@@ -652,7 +637,7 @@ export default function App() {
     </section>}
 
     {page === 'coming' && <section className="content-page">
-      <div className="page-heading"><p className="kicker">The Guest List</p><h2>Who's Coming</h2><p>Frosty packed the place. Here's the full guest list.</p></div>
+      <div className="page-heading"><p className="kicker">The Guest List</p><h2>Who's Coming</h2><p>{coming} confirmed{maybe ? ` · ${maybe} maybe` : ''}</p></div>
       {loadError && <p className="error" role="alert">{loadError}</p>}
       {partyLoading ? <p className="loading">Loading the party…</p> : <>
         <div className="people-list">
