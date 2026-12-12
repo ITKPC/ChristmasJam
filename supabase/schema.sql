@@ -71,6 +71,7 @@ declare
   v_frosted text;
   v_is_host boolean := false;
   v_existing_plus_one text;
+  v_existing_rsvp_status text;
 begin
   if p_guest_name is null or char_length(trim(p_guest_name)) < 1 or char_length(trim(p_guest_name)) > 80 then raise exception 'invalid guest name'; end if;
   if p_plus_one_name is not null and char_length(trim(p_plus_one_name)) > 80 then raise exception 'invalid guest name'; end if;
@@ -90,9 +91,10 @@ begin
   if p_guest_id is null then
     raise exception 'guest list is full; new RSVPs are closed';
   else
-    select g.is_host, g.plus_one_name into v_is_host, v_existing_plus_one
+    select g.is_host, g.plus_one_name, g.rsvp_status into v_is_host, v_existing_plus_one, v_existing_rsvp_status
     from public.guest_entries g where g.id = p_guest_id;
     if not found then raise exception 'RSVP not found'; end if;
+    if v_existing_rsvp_status = 'declined' then raise exception 'declined RSVP is locked'; end if;
 
     if nullif(trim(coalesce(p_plus_one_name, '')), '') is not null
        and lower(nullif(trim(coalesce(p_plus_one_name, '')), '')) is distinct from lower(nullif(trim(coalesce(v_existing_plus_one, '')), '')) then
