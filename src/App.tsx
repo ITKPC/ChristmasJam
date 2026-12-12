@@ -40,6 +40,7 @@ type SavedSummary = {
 }
 
 const PARTY_CODE = 'Frosty26'
+const RSVP_CLOSED = true
 const FOOD_GROUPS = ['Appetizer', 'Main', 'Side', 'Dessert', 'Other'] as const
 const FOOD_LABELS: Record<(typeof FOOD_GROUPS)[number], string> = {
   Appetizer: 'Appetizers',
@@ -50,7 +51,7 @@ const FOOD_LABELS: Record<(typeof FOOD_GROUPS)[number], string> = {
 }
 const navItems: { id: Page; label: string }[] = [
   { id: 'jam', label: 'The Jam' },
-  { id: 'rsvp', label: 'RSVP' },
+  { id: 'rsvp', label: 'Full House' },
   { id: 'edit', label: 'Edit My RSVP' },
   { id: 'coming', label: "Who's Coming" },
   { id: 'feast', label: 'The Frosted Feast' },
@@ -327,6 +328,9 @@ export default function App() {
     if (!cleanName) return 'Please add your name.'
     if (cleanName.length > 80) return 'Please keep your name to 80 characters or fewer.'
     if (cleanPlusOne.length > 80) return 'Please keep your guest name to 80 characters or fewer.'
+    if (RSVP_CLOSED && !editingGuestId) return "We're a full house—new RSVPs are closed."
+    const originalPlusOne = editingGuest?.plus_one_name?.trim() || ''
+    if (RSVP_CLOSED && cleanPlusOne && cleanPlusOne.toLowerCase() !== originalPlusOne.toLowerCase()) return "We're a full house—no new guest names can be added."
 
     if (rsvp !== 'declined' && !editingIsHost) {
       if (category && !isFoodGroup(category)) return 'Please choose a valid food category.'
@@ -422,7 +426,7 @@ export default function App() {
   }
 
   const rsvpFields = <form onSubmit={reviewRsvp} className="rsvp-form">
-    <div className="two"><label>Your name<input value={name} onChange={e => setName(e.target.value)} required maxLength={80} autoComplete="name" /></label><label>Coming with someone?<input value={plusOne} onChange={e => setPlusOne(e.target.value)} placeholder="Optional" maxLength={80} /></label></div>
+    <div className="two"><label>Your name<input value={name} onChange={e => setName(e.target.value)} required maxLength={80} autoComplete="name" /></label><label>Coming with someone?<input value={plusOne} onChange={e => setPlusOne(e.target.value)} placeholder={RSVP_CLOSED && !editingGuest?.plus_one_name ? 'Guest list is full' : 'Optional'} disabled={RSVP_CLOSED && !editingGuest?.plus_one_name} maxLength={80} />{RSVP_CLOSED && !editingGuest?.plus_one_name && <small>No new guest names while we’re full.</small>}</label></div>
     <fieldset><legend>Are you coming?</legend><div className="choices"><button type="button" className={rsvp === 'coming' ? 'active' : ''} onClick={() => setRsvp('coming')}>Absolutely</button><button type="button" className={rsvp === 'maybe' ? 'active' : ''} onClick={() => setRsvp('maybe')}>Maybe</button><button type="button" className={rsvp === 'declined' ? 'active' : ''} onClick={() => setRsvp('declined')}>Can't Make It</button></div></fieldset>
     {rsvp !== 'declined' && !editingIsHost && <div className="food-fields">
       <div className="two"><label>What kind of contribution?<select value={category} onChange={e => setCategory(e.target.value)}><option value="">Choose if you know</option>{FOOD_GROUPS.map(group => <option key={group}>{group}</option>)}</select></label><label>What are you actually bringing?<input value={bringing} onChange={e => setBringing(e.target.value)} placeholder="e.g. Spinach Dip" maxLength={200} /></label></div>
@@ -575,9 +579,9 @@ export default function App() {
 
       <SafeRideMessage />
       <section className="event-rsvp-reminder">
-        <p>Still need to let us know if you're coming?</p>
-        <button type="button" className="secondary" onClick={() => go('rsvp')}>RSVP</button>
-        <button type="button" className="secondary" onClick={() => go('edit')}>Edit an RSVP</button>
+        <p>We're a full house! New RSVPs are closed. Already on the list? You can still update your RSVP.</p>
+        <button type="button" className="secondary" onClick={() => go('rsvp')}>Full House</button>
+        <button type="button" className="secondary" onClick={() => go('edit')}>Edit My RSVP</button>
       </section>
     </section>}
 
@@ -594,6 +598,12 @@ export default function App() {
           </>}
           {!savedSummary.itemName && savedSummary.rsvpStatus !== 'declined' && <p className="review-note">No food choice yet - that's completely fine.</p>}
           <div className="review-actions"><button className="primary" type="button" onClick={() => go('edit')}>Edit My RSVP</button><button className="secondary" type="button" onClick={() => go('coming')}>See Who's Coming</button></div>
+        </section>
+      </> : RSVP_CLOSED ? <>
+        <div className="page-heading"><p className="kicker">FULL HOUSE</p><h2>Frosty packed the place!</h2><p>Our guest list is closed. If your name is already on it, you can still update your RSVP.</p></div>
+        <section className="rsvp-success">
+          <p className="review-note">No new names or plus-ones—we've hit maximum merriment.</p>
+          <div className="review-actions"><button className="primary" type="button" onClick={() => go('edit')}>Edit My RSVP</button></div>
         </section>
       </> : reviewing ? reviewPanel : <>
         <div className="page-heading"><p className="kicker">RSVP</p><h2>Tell Us If You're Coming</h2><p>Let us know who's coming and, if you know already, what you're bringing.</p></div>
