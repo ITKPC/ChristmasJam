@@ -70,6 +70,7 @@ declare
   v_item text;
   v_frosted text;
   v_is_host boolean := false;
+  v_existing_rsvp_status text;
 begin
   if p_guest_name is null or char_length(trim(p_guest_name)) < 1 or char_length(trim(p_guest_name)) > 80 then raise exception 'invalid guest name'; end if;
   if p_plus_one_name is not null and char_length(trim(p_plus_one_name)) > 80 then raise exception 'invalid guest name'; end if;
@@ -91,8 +92,9 @@ begin
     values (trim(p_guest_name), nullif(trim(coalesce(p_plus_one_name, '')), ''), v_party_size, false, p_rsvp_status, v_category, v_item, v_frosted)
     returning public.guest_entries.id into v_id;
   else
-    select g.is_host into v_is_host from public.guest_entries g where g.id = p_guest_id;
+    select g.is_host, g.rsvp_status into v_is_host, v_existing_rsvp_status from public.guest_entries g where g.id = p_guest_id;
     if not found then raise exception 'RSVP not found'; end if;
+    if v_existing_rsvp_status = 'declined' then raise exception 'declined RSVP is locked'; end if;
 
     update public.guest_entries g
     set guest_name = trim(p_guest_name),
