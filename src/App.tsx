@@ -92,7 +92,7 @@ export default function App() {
   const coming = useMemo(() => guests.filter(g => g.rsvp_status === 'coming').reduce((sum, g) => sum + g.party_size, 0), [guests])
   const maybe = useMemo(() => guests.filter(g => g.rsvp_status === 'maybe').reduce((sum, g) => sum + g.party_size, 0), [guests])
   const guestById = useMemo(() => new Map(guests.map(g => [g.id, g])), [guests])
-  const editableGuests = useMemo(() => [...guests].sort((a, b) => a.guest_name.localeCompare(b.guest_name)), [guests])
+  const editableGuests = useMemo(() => guests.filter(g => g.rsvp_status !== 'declined').sort((a, b) => a.guest_name.localeCompare(b.guest_name)), [guests])
   const editingGuest = useMemo(() => guests.find(g => g.id === editingGuestId) || null, [guests, editingGuestId])
   const editingIsHost = Boolean(editingGuest?.is_host)
 
@@ -193,6 +193,11 @@ export default function App() {
     if (!guest) {
       clearRsvpForm()
       setSaveError('We could not find that RSVP. Please refresh and try again.')
+      return
+    }
+    if (guest.rsvp_status === 'declined') {
+      clearRsvpForm()
+      setSaveError("That RSVP is locked—Frosty has frozen the guest list.")
       return
     }
 
@@ -523,7 +528,7 @@ export default function App() {
         <span>A Frosted Jam</span>
         <small>December 12, 2026 · 6:00 PM</small>
       </button>
-      <div className="attendance"><b>{coming}</b> coming{maybe ? ` · ${maybe} maybe` : ''}</div>
+      <div className="attendance"><b>The Guest List Is Frozen!</b></div>
     </header>
 
     <nav className="nav" aria-label="Party pages">
@@ -538,7 +543,7 @@ export default function App() {
           <p className="event-date">Saturday, December 12 · 6:00 PM · Nancy & Rick's</p>
           <EventCountdown />
           <p className="event-intro">Karaoke, music, frosty friends, fabulous food and a few surprises along the way. Get ready to Frost Yourself!</p>
-          {!partyLoading && !loadError && coming > 0 && <p className="event-attendance">{coming} frosty friends and counting!</p>}
+          {!partyLoading && !loadError && <p className="event-attendance">Frosty packed the place—our guest list is full!</p>}
         </div>
         <div className="event-mascot">
           <img src="/Frosty%20Character.png" alt="Jammy, our Frosty Jam mascot" />
@@ -632,7 +637,7 @@ export default function App() {
         {rsvpFields}
         {hostContributionEditor}
       </> : <>
-        <div className="page-heading"><p className="kicker">Edit My RSVP</p><h2>Who Are You?</h2><p>Pick your name and we'll show you exactly what you entered.</p></div>
+        <div className="page-heading"><p className="kicker">Edit My RSVP</p><h2>Who Are You?</h2><p>Choose your name to update your RSVP. If you marked Can't Make It, your RSVP is locked.</p></div>
         {loadError && <p className="error" role="alert">{loadError}</p>}
         {partyLoading ? <p className="loading">Loading the guest list…</p> : <section className="edit-picker">
           <label>Your name
@@ -647,7 +652,7 @@ export default function App() {
     </section>}
 
     {page === 'coming' && <section className="content-page">
-      <div className="page-heading"><p className="kicker">The Guest List</p><h2>Who's Coming</h2><p>{coming} confirmed{maybe ? ` · ${maybe} maybe` : ''}</p></div>
+      <div className="page-heading"><p className="kicker">The Guest List</p><h2>Who's Coming</h2><p>Frosty packed the place. Here's the full guest list.</p></div>
       {loadError && <p className="error" role="alert">{loadError}</p>}
       {partyLoading ? <p className="loading">Loading the party…</p> : <>
         <div className="people-list">
